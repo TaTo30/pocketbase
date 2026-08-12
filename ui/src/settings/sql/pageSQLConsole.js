@@ -440,7 +440,7 @@ export function pageSQLConsole(route) {
                                     },
                                     t.span({
                                         className: "txt",
-                                        textContent: () => 'Load remaining (${pageData.totalRemainingRows})',
+                                        textContent: () => `Load remaining (${pageData.totalRemainingRows})`,
                                     }),
                                 ),
                             ),
