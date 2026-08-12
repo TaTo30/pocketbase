@@ -304,6 +304,10 @@ export function pageSQLConsole(route) {
                     required: true,
                     name: "query",
                     placeholder: "e.g. EXPLAIN QUERY PLAN SELECT * from users WHERE verified=true",
+                    autocomplete: (word, textContent, position) => {
+                        const completionFn = window.app.lsp.sql.completion  
+                        return completionFn ? completionFn("pb-console", textContent, word, position) : []
+                    },
                     value: () => pageData.query,
                     oninput: (val) => pageData.query = val,
                     onblur: (val) => pageData.query = val.trim(),
@@ -436,7 +440,7 @@ export function pageSQLConsole(route) {
                                     },
                                     t.span({
                                         className: "txt",
-                                        textContent: () => `Load remaining (${pageData.totalRemainingRows})`,
+                                        textContent: () => 'Load remaining (${pageData.totalRemainingRows})',
                                     }),
                                 ),
                             ),

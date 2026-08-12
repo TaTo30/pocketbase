@@ -7,6 +7,8 @@ const defaultOptions = {
     collectionJoinKeys: true,
 };
 
+
+
 /**
  * Generates an array with the suitable autocomplete words for the targeted collection.
  *

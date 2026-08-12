@@ -201,7 +201,8 @@ window.app.components.codeEditor = function(propsArg = {}) {
 
             let suggestions = [];
             if (typeof props.autocomplete == "function") {
-                suggestions = props.autocomplete(match.word) || [];
+                const line = getCaretLine(editorContent)      
+                suggestions = props.autocomplete(match.word, editorContent.textContent, line) || [];
             } else if (!app.utils.isEmpty(props.autocomplete)) {
                 const wordLowercased = match.word.toLowerCase();
                 suggestions = props.autocomplete.filter((item) => {
@@ -476,6 +477,29 @@ function getCaretPos(editorContent) {
     }
 
     return offset + selection.focusOffset;
+}
+
+function getCaretLine(editorContent) {
+    const selection = window.getSelection();
+
+    if (!selection || !selection.rangeCount) {
+        return null;
+    }
+
+    const range = selection.getRangeAt(0);
+
+    const beforeCaret = range.cloneRange();
+    beforeCaret.selectNodeContents(editorContent);
+    beforeCaret.setEnd(range.startContainer, range.startOffset);
+
+    const text = beforeCaret.toString();
+
+    const lastNewline = text.lastIndexOf("\n");
+
+    return {
+        line: (text.match(/\n/g) || []).length,
+        character: text.length - lastNewline - 1,
+    };
 }
 
 function updateDropdownPosition(dropdown) {
