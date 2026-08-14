@@ -305,7 +305,7 @@ export function pageSQLConsole(route) {
                     name: "query",
                     placeholder: "e.g. EXPLAIN QUERY PLAN SELECT * from users WHERE verified=true",
                     autocomplete: (word, textContent, position) => {
-                        const completionFn = window.app.lsp.sql.completion  
+                        const completionFn = app.lsp.sql.completion  
                         return completionFn ? completionFn("pb-console", textContent, word, position) : []
                     },
                     value: () => pageData.query,

@@ -5,23 +5,32 @@ window.app.lsp.sql = window.app.lsp.sql || {}
 window.app.lsp.id = window.app.lsp.id || 0
 
 const syntaqlite = window.syntaqlite
+let engine = null
+let ddl = ""
+
+// Initialize the LSP server 
 if (!syntaqlite) {
-  console.info("Syntaqlite not found, autocompletion for sql will not work")
+  console.warn("Syntaqlite not found, autocompletion for sql will not work")
+} else {
+  engine = new syntaqlite.Engine({
+    runtimeJsPath: new URL(wasmBase + "syntaqlite-runtime.js", location.origin).href
+  })
+  await engine.load()
+  await new syntaqlite.DialectManager({
+    presets: [{
+      id: "sqlite",
+      label: "SQLite",
+      wasmUrl: new URL(wasmBase + "syntaqlite-sqlite.wasm", location.origin).href,
+      symbol: "syntaqlite_sqlite_dialect_template"
+    }]
+  }).loadDefault(engine) 
+
+  app.pb.sql.run("SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL")
+    .then(res => {
+      const rows = res.rows.map(row => row[0] + ";")
+      ddl = rows.join("\n")
+    })
 }
-
-const engine = new syntaqlite.Engine({
-  runtimeJsPath: new URL(wasmBase + "syntaqlite-runtime.js", location.origin).href
-})
-
-await engine.load()
-await new syntaqlite.DialectManager({
-  presets: [{
-    id: "sqlite",
-    label: "SQLite",
-    wasmUrl: new URL(wasmBase + "syntaqlite-sqlite.wasm", location.origin).href,
-    symbol: "syntaqlite_sqlite_dialect_template"
-  }]
-}).loadDefault(engine) 
 
 // Sessions should be stored in this structure:
 // {
@@ -30,16 +39,10 @@ await new syntaqlite.DialectManager({
 //     version: "" -- history versiion of the file, each time the file is changed, the version is incremented
 //   }
 // }
-window.app.lsp.sql.sessions = {}
-window.app.lsp.sql.engine = engine
+app.lsp.sql.sessions = {}
+app.lsp.sql.engine = engine
 
 // Load the DDL from the database and store it in a variable for use in the LSP
-let ddl = ""
-app.pb.sql.run("SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL")
-  .then(res => {
-    const rows = res.rows.map(row => row[0] + ";")
-    ddl = rows.join("\n")
-  })
 
 function send(method, params, data = {}){
   return engine.lspMessage({
@@ -81,6 +84,11 @@ function rankCompletions(items, word){
 }
 
 app.lsp.sql.completion = function completion(sessionName, text, word, position){
+  if (!app.lsp.sql.engine || !app.lsp.sql.engine.ready) {
+    console.warn("sqlite lsp is not ready yet")
+    return []
+  }
+  
   const memUri = "inmemory://syntaqlite/" + sessionName
   if (!(sessionName in app.lsp.sql.sessions)) {
     send("initialize", {capabilities: {}}, {id: app.lsp.id++})
